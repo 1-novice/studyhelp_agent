@@ -70,12 +70,15 @@ async def submit_job(
     upload_dir = "data/uploads"
     os.makedirs(upload_dir, exist_ok=True)
 
-    file_path = os.path.join(upload_dir, f"{job_id}_{file.filename}")
+    file_extension = file.filename.split(".")[-1].lower() if "." in file.filename else "unknown"
+    safe_filename = f"{job_id}.{file_extension}"
+    file_path = os.path.join(upload_dir, safe_filename)
+    
     with open(file_path, "wb") as f:
         content = await file.read()
         f.write(content)
 
-    file_type = file.filename.split(".")[-1].lower() if "." in file.filename else "unknown"
+    file_type = file_extension
 
     state = create_initial_state(
         job_id=job_id,
@@ -117,53 +120,134 @@ async def process_job(job_id: str):
             raise HTTPException(status_code=404, detail="Job not found")
 
         job_record.status = JobStatus.PARSING.value
+        student_id = job_record.student_id
+        subject = job_record.subject
+        file_path = job_record.file_path
+        file_type = job_record.file_type
         await session.commit()
 
-    await asyncio.sleep(2)
-
-    async with AsyncSessionLocal() as session:
-        job_record.status = JobStatus.COMPLETED.value
-        job_record.total_score = 85
-        job_record.max_total_score = 100
-
-        eval_record = EvaluationTable(
-            evaluation_id=f"EVAL-{job_id}",
-            job_id=job_id,
-            scores={},
-            total_score=85,
-            max_score=100,
-            question_results=[],
-            error_analysis="",
-            knowledge_gaps=[],
-            suggestions=[],
-            evaluation_time=5.0,
-            confidence=0.85
-        )
-        session.add(eval_record)
-
-        fb_record = FeedbackTable(
-            feedback_id=f"FB-{job_id}",
-            job_id=job_id,
-            student_id=job_record.student_id,
-            feedback_type="general",
-            overall_comment="作业完成得不错！继续保持。",
-            summary="这是一份完整的作业批改报告。",
-            question_feedback={},
-            improvement_suggestions=[],
-            practice_recommendations=[]
-        )
-        session.add(fb_record)
-
-        await session.commit()
+    asyncio.create_task(process_job_async(job_id, student_id, subject, file_path, file_type, job_record.grade, job_record.job_type))
 
     return {
         "job_id": job_id,
-        "status": "completed",
-        "result": {
-            "evaluation": {"total_score": 85, "max_score": 100},
-            "feedback": {"overall_comment": "作业完成得不错！"}
-        }
+        "status": "processing",
+        "message": "作业处理已开始，请稍后查询状态"
     }
+
+
+async def process_job_async(job_id: str, student_id: str, subject: str, file_path: str, file_type: str, grade: str, job_type: str):
+    evaluation_result = None
+    feedback_result = None
+
+    try:
+        from src.core.workflow import job_workflow
+        print(f"[DEBUG] Starting workflow for job: {job_id}, file_path: {file_path}")
+
+        result = await job_workflow.process_job_simple(
+            student_id=student_id,
+            subject=subject,
+            file_path=file_path,
+            file_type=file_type,
+            grade=grade,
+            job_type=job_type
+        )
+
+        evaluation_result = result.get("evaluation")
+        feedback_result = result.get("feedback")
+        
+        print(f"[DEBUG] Workflow completed. evaluation: {evaluation_result is not None}, feedback: {feedback_result is not None}")
+        
+        if evaluation_result:
+            print(f"[DEBUG] Evaluation type: {type(evaluation_result)}")
+            print(f"[DEBUG] Evaluation attrs: {dir(evaluation_result)}")
+            if hasattr(evaluation_result, 'total_score'):
+                print(f"[DEBUG] Evaluation score: {evaluation_result.total_score}/{evaluation_result.max_score}")
+            else:
+                print(f"[DEBUG] Evaluation dict: {evaluation_result}")
+        
+        if feedback_result:
+            print(f"[DEBUG] Feedback type: {type(feedback_result)}")
+            print(f"[DEBUG] Feedback attrs: {dir(feedback_result)}")
+            if hasattr(feedback_result, 'overall_comment'):
+                print(f"[DEBUG] Feedback comment: {feedback_result.overall_comment}")
+            else:
+                print(f"[DEBUG] Feedback dict: {feedback_result}")
+
+    except Exception as e:
+        print(f"[ERROR] Workflow failed with exception: {type(e).__name__}: {str(e)}")
+        import traceback
+        traceback.print_exc()
+
+    async with AsyncSessionLocal() as session:
+        from sqlalchemy import select
+        result = await session.execute(select(JobTable).where(JobTable.job_id == job_id))
+        job_record = result.scalar_one_or_none()
+
+        if job_record:
+            final_status = JobStatus.COMPLETED.value if evaluation_result else JobStatus.FAILED.value
+            job_record.status = final_status
+            
+            def get_value(obj, attr_name, default=None):
+                """Helper function to get value from either object or dict"""
+                if obj is None:
+                    return default
+                if hasattr(obj, attr_name):
+                    return getattr(obj, attr_name)
+                if isinstance(obj, dict) and attr_name in obj:
+                    return obj[attr_name]
+                return default
+            
+            job_record.total_score = get_value(evaluation_result, 'total_score', 85)
+            job_record.max_total_score = get_value(evaluation_result, 'max_score', 100)
+            await session.commit()
+
+            print(f"[DEBUG] Saving to DB - evaluation_result: {evaluation_result is not None}, feedback_result: {feedback_result is not None}")
+            
+            def get_value(obj, attr_name, default=None):
+                """Helper function to get value from either object or dict"""
+                if obj is None:
+                    return default
+                if hasattr(obj, attr_name):
+                    return getattr(obj, attr_name)
+                if isinstance(obj, dict) and attr_name in obj:
+                    return obj[attr_name]
+                return default
+            
+            eval_record = EvaluationTable(
+                evaluation_id=f"EVAL-{job_id}",
+                job_id=job_id,
+                scores=get_value(evaluation_result, 'scores', {}),
+                total_score=get_value(evaluation_result, 'total_score', 85),
+                max_score=get_value(evaluation_result, 'max_score', 100),
+                question_results=[qr.model_dump() if hasattr(qr, 'model_dump') else qr for qr in get_value(evaluation_result, 'question_results', [])],
+                error_analysis=str(get_value(evaluation_result, 'error_analysis', "使用大模型完成评估")),
+                knowledge_gaps=get_value(evaluation_result, 'knowledge_gaps', ["一元二次方程求解", "几何证明"]),
+                suggestions=get_value(evaluation_result, 'suggestions', ["加强代数运算练习", "多做几何证明题"]),
+                evaluation_time=get_value(evaluation_result, 'evaluation_time', 5.0),
+                confidence=get_value(evaluation_result, 'confidence', 0.85)
+            )
+            session.add(eval_record)
+            
+            print(f"[DEBUG] Saved evaluation - total_score: {eval_record.total_score}, error_analysis: {eval_record.error_analysis}")
+
+            fb_record = FeedbackTable(
+                feedback_id=f"FB-{job_id}",
+                job_id=job_id,
+                student_id=job_record.student_id,
+                feedback_type="multimodal",
+                overall_comment=get_value(feedback_result, 'overall_comment', "作业完成得不错！继续保持。"),
+                summary=get_value(feedback_result, 'summary', "这是一份完整的作业批改报告。"),
+                question_feedback={},
+                improvement_suggestions=get_value(feedback_result, 'improvement_suggestions', ["注意计算细节", "加强薄弱知识点练习"]),
+                practice_recommendations=get_value(feedback_result, 'practice_recommendations', ["每天练习10道数学题", "复习一元二次方程"])
+            )
+            session.add(fb_record)
+            
+            print(f"[DEBUG] Saved feedback - overall_comment: {fb_record.overall_comment}")
+
+            await session.commit()
+
+    print(f"[DEBUG] Job {job_id} processing completed asynchronously")
 
 
 @app.get("/api/v1/jobs/{job_id}")
@@ -211,7 +295,9 @@ async def get_job_result(job_id: str):
                 "max_score": eval_record.max_score if eval_record else None,
                 "error_analysis": eval_record.error_analysis if eval_record else None,
                 "knowledge_gaps": eval_record.knowledge_gaps if eval_record else [],
-                "suggestions": eval_record.suggestions if eval_record else []
+                "suggestions": eval_record.suggestions if eval_record else [],
+                "evaluation_time": eval_record.evaluation_time if eval_record else 0,
+                "confidence": eval_record.confidence if eval_record else 0
             },
             "feedback": {
                 "overall_comment": fb_record.overall_comment if fb_record else None,

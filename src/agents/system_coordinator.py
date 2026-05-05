@@ -151,13 +151,30 @@ class SystemCoordinatorAgent(BaseAgent):
         trace_id = str(uuid.uuid4())
         job_id = f"JOB-{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
 
+        from src.models.student import Student, StudentProfile
+        
+        profile = StudentProfile(
+            student_id=student_id,
+            name=f"学生{student_id}",
+            grade=grade or "初一",
+            learning_style=None,
+            strengths=[],
+            weaknesses=[]
+        )
+        
+        student = Student(
+            student_id=student_id,
+            name=f"学生{student_id}",
+            profile=profile
+        )
+        
         state = SystemState(
             job_id=job_id,
             student_id=student_id,
             subject=subject,
             status=JobStatus.PENDING.value,
             job=None,
-            student=None,
+            student=student,
             evaluation=None,
             feedback=None,
             error=None,

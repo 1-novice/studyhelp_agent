@@ -245,6 +245,8 @@ class JobProcessingWorkflow:
         job_type: Optional[str] = None
     ) -> Dict[str, Any]:
         """简化版作业处理流程"""
+        print(f"[WORKFLOW] Starting process_job_simple for student {student_id}, subject {subject}, file {file_path}")
+        
         state = await self.coordinator.initialize_job(
             student_id=student_id,
             subject=subject,
@@ -253,29 +255,45 @@ class JobProcessingWorkflow:
             grade=grade,
             job_type=job_type
         )
+        print(f"[WORKFLOW] After initialize_job, status: {state.get('status')}")
 
         try:
             state = await self.plugin_manager.execute(state)
+            print(f"[WORKFLOW] After plugin_manager, status: {state.get('status')}")
 
             state = await self.job_parser.execute(state)
+            print(f"[WORKFLOW] After job_parser, status: {state.get('status')}")
 
             if state.get("status") == JobStatus.PARSED.value:
+                print(f"[WORKFLOW] Calling evaluator...")
                 state = await self.evaluator.execute(state)
+                print(f"[WORKFLOW] After evaluator, status: {state.get('status')}")
 
             if state.get("status") == JobStatus.EVALUATED.value:
+                print(f"[WORKFLOW] Calling feedback_generator...")
                 state = await self.feedback_generator.execute(state)
+                print(f"[WORKFLOW] After feedback_generator, status: {state.get('status')}")
 
             if state.get("status") == JobStatus.COMPLETED.value:
                 await self.coordinator.notify_completion(state)
+                print(f"[WORKFLOW] Job completed successfully")
             elif state.get("status") == JobStatus.PENDING_REVIEW.value:
-                pass
+                print(f"[WORKFLOW] Job pending review")
             else:
+                print(f"[WORKFLOW] Processing failed with status: {state.get('status')}")
                 await self.coordinator.notify_error(state, Exception("Processing failed"))
 
         except Exception as e:
+            print(f"[WORKFLOW] Exception occurred: {type(e).__name__}: {str(e)}")
+            import traceback
+            traceback.print_exc()
             state = await self.coordinator.handle_error(state, e)
 
         await self.coordinator.persist_state(state)
+        
+        evaluation = state.get("evaluation")
+        feedback = state.get("feedback")
+        print(f"[WORKFLOW] Returning - evaluation: {evaluation is not None}, feedback: {feedback is not None}")
 
         return {
             "job_id": state.get("job_id"),

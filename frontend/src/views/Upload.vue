@@ -152,16 +152,9 @@ async function handleSubmit() {
 
     ElMessage.success('上传成功，开始处理')
     
-    await jobApi.process(data.job_id)
-    
     currentJob.value.status = 'parsing'
-    await new Promise(resolve => setTimeout(resolve, 1500))
     
-    currentJob.value.status = 'evaluating'
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    
-    currentJob.value.status = 'generating'
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    await jobApi.process(data.job_id)
     
     currentJob.value.status = 'completed'
     

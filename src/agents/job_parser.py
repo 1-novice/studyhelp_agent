@@ -330,6 +330,7 @@ class JobParserAgent(BaseAgent):
         subject: str,
         use_cache: bool = True
     ) -> Dict[str, Any]:
+        print(f"[JOB_PARSER] Starting parse_file for {file_path}, type: {file_type}, subject: {subject}")
         start_time = time.time()
         parsing_log = {
             "start_time": datetime.now().isoformat(),
@@ -340,14 +341,18 @@ class JobParserAgent(BaseAgent):
         }
 
         cache_key = self._get_cache_key(file_path, subject) if use_cache else None
+        print(f"[JOB_PARSER] cache_key: {cache_key}")
         if cache_key:
             cached = await self._get_from_cache(cache_key)
+            print(f"[JOB_PARSER] cached result found: {cached is not None}")
             if cached:
                 cached["from_cache"] = True
                 return cached
 
         try:
+            print(f"[JOB_PARSER] Processing file type: {file_type}")
             if file_type in ["jpg", "jpeg", "png", "bmp"]:
+                print(f"[JOB_PARSER] Calling _parse_image_with_preprocessing...")
                 result = await self._parse_image_with_preprocessing(file_path, subject, parsing_log)
             elif file_type == "pdf":
                 result = await self._parse_pdf(file_path, subject, parsing_log)
@@ -618,7 +623,7 @@ class JobParserAgent(BaseAgent):
             if not file_path or not file_type:
                 raise ValueError("Missing file_path or file_type in state metadata")
 
-            parse_result = await self.parse_file(file_path, file_type, subject)
+            parse_result = await self.parse_file(file_path, file_type, subject, use_cache=False)
 
             questions = []
             for q_data in parse_result.get("questions", []):

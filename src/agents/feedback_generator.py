@@ -340,9 +340,13 @@ class FeedbackGeneratorAgent(BaseAgent):
         evaluation: EvaluationResult
     ) -> VisualizationData:
         """生成可视化数据"""
-        radar_chart = {
-            dim.value: score for dim, score in evaluation.scores.items()
-        }
+        radar_chart = {}
+        for dim_key, score in evaluation.scores.items():
+            # 处理枚举或字符串类型的键
+            if hasattr(dim_key, 'value'):
+                radar_chart[dim_key.value] = score
+            else:
+                radar_chart[str(dim_key)] = score
 
         error_distribution: Dict[str, int] = {}
         for ea in evaluation.error_analysis:
@@ -532,12 +536,16 @@ class FeedbackGeneratorAgent(BaseAgent):
             evaluation = state.get("evaluation")
             student = state.get("student")
 
+            print(f"[FEEDBACK] job: {job is not None}, evaluation: {evaluation is not None}, student: {student is not None}")
+            
             if not job or not evaluation:
                 raise ValueError("Missing job or evaluation in state")
 
             state = update_state(state, status=JobStatus.FEEDBACK_GENERATING.value)
 
+            print(f"[FEEDBACK] Calling generate_feedback...")
             feedback = await self.generate_feedback(job, evaluation, student)
+            print(f"[FEEDBACK] generate_feedback completed, feedback_id: {feedback.feedback_id if hasattr(feedback, 'feedback_id') else 'N/A'}")
 
             state = update_state(
                 state,
@@ -550,14 +558,17 @@ class FeedbackGeneratorAgent(BaseAgent):
                 "feedback_generate_complete",
                 "success",
                 feedback_id=feedback.feedback_id,
-                feedback_type=feedback.feedback_type.value,
-                learning_style=feedback.learning_style.value if feedback.learning_style else None,
+                feedback_type=feedback.feedback_type.value if hasattr(feedback.feedback_type, 'value') else str(feedback.feedback_type),
+                learning_style=feedback.learning_style.value if hasattr(feedback.learning_style, 'value') else str(feedback.learning_style),
                 generation_time=feedback.generation_time
             )
 
             return state
 
         except Exception as e:
+            print(f"[FEEDBACK ERROR] Exception: {type(e).__name__}: {str(e)}")
+            import traceback
+            traceback.print_exc()
             self._log(state, "feedback_generate_failed", "error", error=str(e))
             state = update_state(state, status=JobStatus.FAILED.value, error=str(e))
             return state
