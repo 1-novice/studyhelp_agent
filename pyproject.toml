@@ -1,0 +1,65 @@
+[project]
+name = "studyhelp-agent"
+version = "0.1.0"
+description = "Multi-agent homework grading system based on LangGraph"
+requires-python = ">=3.10"
+packages = [{include = "src"}]
+dependencies = [
+    "langgraph>=0.0.27",
+    "langchain-core>=0.1.20",
+    "langchain-openai>=0.0.5",
+    "openai>=1.10.0",
+    "pydantic>=2.5.3",
+    "pydantic-settings>=2.1.0",
+    "python-dotenv>=1.0.0",
+    "redis>=5.0.1",
+    "aiomysql>=0.2.0",
+    "sqlalchemy>=2.0.25",
+    "python-multipart>=0.0.6",
+    "python-docx>=1.1.0",
+    "pdf2image>=1.17.0",
+    "Pillow>=10.2.0",
+    "numpy>=1.26.3",
+    "opencv-python>=4.9.0.80",
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+    "celery>=5.3.6",
+    "httpx>=0.26.0",
+    "tenacity>=8.2.3",
+    "structlog>=24.1.0",
+    "pytest (>=9.0.3,<10.0.0)",
+    "pymysql (>=1.1.2,<2.0.0)",
+    "cryptography (>=47.0.0,<48.0.0)",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "black>=24.1.0",
+    "ruff>=0.1.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.0.3,<10.0.0)",
+    "pytest-asyncio (>=1.3.0,<2.0.0)"
+]
