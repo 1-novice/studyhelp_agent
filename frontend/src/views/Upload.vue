@@ -99,9 +99,9 @@ import { getStatusType, getStatusText } from '@/utils'
 const router = useRouter()
 
 const form = reactive({
-  studentId: 'S001',
-  subject: '数学',
-  grade: '初一'
+  studentId: '',
+  subject: '',
+  grade: ''
 })
 
 const selectedFile = ref(null)

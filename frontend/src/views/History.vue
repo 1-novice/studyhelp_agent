@@ -4,7 +4,17 @@
       <template #header>
         <div class="card-header">
           <span class="title">📋 历史记录</span>
-          <el-button type="primary" @click="loadJobs" :icon="Refresh">刷新</el-button>
+          <div class="header-actions">
+            <el-button
+              type="danger"
+              @click="batchDeleteJobs"
+              :disabled="selectedJobs.length === 0"
+              :icon="Delete"
+            >
+              批量删除 ({{ selectedJobs.length }})
+            </el-button>
+            <el-button type="primary" @click="loadJobs" :icon="Refresh">刷新</el-button>
+          </div>
         </div>
       </template>
 
@@ -69,10 +79,11 @@
             {{ formatDateTime(row.created_at) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="viewDetail(row)">查看</el-button>
             <el-button type="success" size="small" link @click="exportJob(row.job_id)">导出</el-button>
+            <el-button type="danger" size="small" link @click="showDeleteConfirm(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -91,14 +102,29 @@
 
       <el-empty v-if="filteredJobs.length === 0" description="暂无记录" />
     </el-card>
+
+    <el-dialog :title="deleteDialogTitle" v-model="showDeleteDialog" width="400px">
+      <div v-if="deleteType === 'single'">
+        <p>确定要删除作业 <span class="text-danger font-weight-bold">{{ deleteTarget.job_id }}</span> 吗？</p>
+        <p class="text-gray mt-2">删除后将无法恢复，相关的评估和反馈数据也会被删除。</p>
+      </div>
+      <div v-else>
+        <p>确定要删除选中的 <span class="text-danger font-weight-bold">{{ selectedJobs.length }}</span> 条记录吗？</p>
+        <p class="text-gray mt-2">删除后将无法恢复，相关的评估和反馈数据也会被删除。</p>
+      </div>
+      <template #footer>
+        <el-button @click="showDeleteDialog = false">取消</el-button>
+        <el-button type="danger" @click="confirmDelete" :loading="deleting">确定删除</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Refresh, Download } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Refresh, Download, Delete } from '@element-plus/icons-vue'
 import { jobApi } from '@/api'
 import { formatDateTime, getStatusType, getStatusText, exportToExcel } from '@/utils'
 
@@ -106,6 +132,10 @@ const router = useRouter()
 
 const jobs = ref([])
 const selectedJobs = ref([])
+const showDeleteDialog = ref(false)
+const deleteType = ref('single')
+const deleteTarget = ref(null)
+const deleting = ref(false)
 
 const filters = reactive({
   subject: '',
@@ -118,38 +148,12 @@ const pagination = reactive({
   total: 0
 })
 
-const mockJobs = ref([
-  {
-    job_id: 'JOB-20240501-001',
-    student_id: 'S001',
-    subject: '数学',
-    status: 'completed',
-    total_score: 85,
-    max_total_score: 100,
-    created_at: '2024-05-01 14:30:00'
-  },
-  {
-    job_id: 'JOB-20240502-002',
-    student_id: 'S001',
-    subject: '语文',
-    status: 'completed',
-    total_score: 92,
-    max_total_score: 100,
-    created_at: '2024-05-02 10:15:00'
-  },
-  {
-    job_id: 'JOB-20240503-003',
-    student_id: 'S001',
-    subject: '英语',
-    status: 'evaluating',
-    total_score: null,
-    max_total_score: 100,
-    created_at: '2024-05-03 16:45:00'
-  }
-])
+const deleteDialogTitle = computed(() => {
+  return deleteType.value === 'single' ? '删除作业' : '批量删除'
+})
 
 const filteredJobs = computed(() => {
-  let result = jobs.value.length > 0 ? jobs.value : mockJobs.value
+  let result = jobs.value
 
   if (filters.subject) {
     result = result.filter(item => item.subject === filters.subject)
@@ -219,6 +223,46 @@ async function exportSelected() {
   }
 }
 
+function showDeleteConfirm(row) {
+  deleteType.value = 'single'
+  deleteTarget.value = row
+  showDeleteDialog.value = true
+}
+
+function batchDeleteJobs() {
+  if (selectedJobs.value.length === 0) {
+    ElMessage.warning('请先选择要删除的作业')
+    return
+  }
+  deleteType.value = 'batch'
+  deleteTarget.value = null
+  showDeleteDialog.value = true
+}
+
+async function confirmDelete() {
+  deleting.value = true
+  try {
+    if (deleteType.value === 'single') {
+      await jobApi.delete(deleteTarget.value.job_id)
+      jobs.value = jobs.value.filter(item => item.job_id !== deleteTarget.value.job_id)
+      ElMessage.success('删除成功')
+    } else {
+      const jobIds = selectedJobs.value.map(item => item.job_id)
+      await jobApi.batchDelete(jobIds)
+      jobs.value = jobs.value.filter(item => !jobIds.includes(item.job_id))
+      selectedJobs.value = []
+      ElMessage.success(`成功删除 ${jobIds.length} 条记录`)
+    }
+    pagination.total = jobs.value.length
+  } catch (e) {
+    console.error('删除失败:', e)
+    ElMessage.error('删除失败')
+  } finally {
+    deleting.value = false
+    showDeleteDialog.value = false
+  }
+}
+
 onMounted(() => {
   loadJobs()
 })
@@ -240,6 +284,11 @@ onMounted(() => {
   font-weight: bold;
 }
 
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
 .filter-bar {
   margin-bottom: 20px;
 }
@@ -251,6 +300,18 @@ onMounted(() => {
 
 .text-gray {
   color: #909399;
+}
+
+.text-danger {
+  color: #f56c6c;
+}
+
+.font-weight-bold {
+  font-weight: bold;
+}
+
+.mt-2 {
+  margin-top: 16px;
 }
 
 .pagination-bar {

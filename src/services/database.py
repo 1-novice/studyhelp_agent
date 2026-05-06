@@ -147,6 +147,66 @@ class EvaluationStatisticsTable(Base):
     created_at = Column(DateTime, default=datetime.now)
 
 
+class AgentExecution(Base):
+    __tablename__ = "agent_executions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    agent_name = Column(String(100), index=True)
+    start_time = Column(DateTime)
+    end_time = Column(DateTime)
+    status = Column(String(50))
+    duration = Column(Float)
+    error = Column(Text)
+    input_data = Column(JSON)
+    output_data = Column(JSON)
+    trace_id = Column(String(100), index=True)
+    created_at = Column(DateTime, default=datetime.now)
+
+
+class LLMCall(Base):
+    __tablename__ = "llm_calls"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime)
+    model = Column(String(100))
+    prompt_tokens = Column(Integer)
+    completion_tokens = Column(Integer)
+    total_tokens = Column(Integer)
+    latency = Column(Float)
+    success = Column(Integer)
+    error = Column(Text)
+    trace_id = Column(String(100), index=True)
+    created_at = Column(DateTime, default=datetime.now)
+
+
+class APIRequest(Base):
+    __tablename__ = "api_requests"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime)
+    endpoint = Column(String(200))
+    method = Column(String(10))
+    status_code = Column(Integer)
+    latency = Column(Float)
+    success = Column(Integer)
+    error = Column(Text)
+    request_id = Column(String(100), index=True)
+    created_at = Column(DateTime, default=datetime.now)
+
+
+class FailedTask(Base):
+    __tablename__ = "failed_tasks"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    task_id = Column(String(100), index=True)
+    job_id = Column(String(100), index=True)
+    error_type = Column(String(100))
+    error_message = Column(Text)
+    timestamp = Column(DateTime)
+    trace_id = Column(String(100), index=True)
+    created_at = Column(DateTime, default=datetime.now)
+
+
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

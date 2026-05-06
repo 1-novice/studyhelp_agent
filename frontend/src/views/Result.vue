@@ -103,8 +103,8 @@ const isLoading = ref(false)
 
 const jobInfo = reactive({
   job_id: '',
-  student_id: 'S001',
-  subject: '数学',
+  student_id: '',
+  subject: '',
   status: 'pending',
   total_score: null,
   max_total_score: 100,
@@ -129,33 +129,6 @@ const feedback = reactive({
   practice_recommendations: []
 })
 
-const mockJobInfo = {
-  job_id: 'JOB-20240501-001',
-  student_id: 'S001',
-  subject: '数学',
-  status: 'completed',
-  total_score: 85,
-  max_total_score: 100,
-  created_at: '2024-05-01 14:30:00'
-}
-
-const mockEvaluation = {
-  total_score: 85,
-  max_score: 100,
-  error_analysis: '本次作业整体表现良好，部分题目存在计算错误。',
-  knowledge_gaps: ['一元二次方程求解', '几何证明'],
-  suggestions: ['加强代数运算练习', '多做几何证明题'],
-  evaluation_time: 5.0,
-  confidence: 0.85
-}
-
-const mockFeedback = {
-  overall_comment: '作业完成得不错！继续保持。',
-  summary: '这是一份完整的作业批改报告。',
-  improvement_suggestions: ['注意计算细节', '加强薄弱知识点练习'],
-  practice_recommendations: ['每天练习10道数学题', '复习一元二次方程']
-}
-
 async function fetchJobDetail() {
   if (!route.query.jobId) return
   
@@ -165,7 +138,6 @@ async function fetchJobDetail() {
     Object.assign(jobInfo, data)
   } catch (e) {
     console.error('获取作业详情失败:', e)
-    Object.assign(jobInfo, mockJobInfo)
     jobInfo.job_id = route.query.jobId
   } finally {
     isLoading.value = false
@@ -186,8 +158,6 @@ async function fetchJobResult() {
     }
   } catch (e) {
     console.error('获取批改结果失败:', e)
-    Object.assign(evaluation, mockEvaluation)
-    Object.assign(feedback, mockFeedback)
   } finally {
     isLoading.value = false
   }

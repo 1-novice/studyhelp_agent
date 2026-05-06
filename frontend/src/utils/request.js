@@ -2,7 +2,7 @@ import axios from 'axios'
 import { ElMessage, ElLoading } from 'element-plus'
 
 const request = axios.create({
-  baseURL: '/api/v1',
+  baseURL: '/api',
   timeout: 120000
 })
 

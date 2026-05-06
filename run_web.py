@@ -3,7 +3,13 @@
 启动StudyHelp Agent Web界面
 """
 import uvicorn
+import logging
 from src.core.api import app
+
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
 
 if __name__ == "__main__":
     print("=" * 60)
@@ -14,4 +20,4 @@ if __name__ == "__main__":
     print("\n按 Ctrl+C 停止服务\n")
     print("-" * 60)
     
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="debug")

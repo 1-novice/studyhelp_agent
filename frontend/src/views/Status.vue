@@ -60,33 +60,12 @@ const router = useRouter()
 
 const jobs = ref([])
 
-const mockJobs = [
-  {
-    job_id: 'JOB-20240501-001',
-    student_id: 'S001',
-    subject: '数学',
-    status: 'completed',
-    total_score: 85,
-    max_total_score: 100,
-    created_at: '2024-05-01 14:30:00'
-  },
-  {
-    job_id: 'JOB-20240502-002',
-    student_id: 'S001',
-    subject: '语文',
-    status: 'completed',
-    total_score: 92,
-    max_total_score: 100,
-    created_at: '2024-05-02 10:15:00'
-  }
-]
-
 async function loadJobs() {
   try {
     const data = await jobApi.getList()
-    jobs.value = data.jobs?.length > 0 ? data.jobs : mockJobs
+    jobs.value = data.jobs || []
   } catch (e) {
-    jobs.value = mockJobs
+    console.error('加载作业记录失败:', e)
   }
 }
 

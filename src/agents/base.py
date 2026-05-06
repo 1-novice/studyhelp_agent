@@ -3,14 +3,20 @@ from typing import Dict, Any, Optional
 import time
 from src.core.logger import TraceLogger
 from src.core.state import SystemState
-from src.services.dashscope_service import dashscope_service
 
 
 class BaseAgent(ABC):
     def __init__(self, name: str):
         self.name = name
-        self.llm = dashscope_service
+        self._llm = None
         self._system_prompt = self._get_system_prompt()
+    
+    @property
+    def llm(self):
+        if self._llm is None:
+            from src.services.dashscope_service import dashscope_service
+            self._llm = dashscope_service
+        return self._llm
 
     @abstractmethod
     def _get_system_prompt(self) -> str:

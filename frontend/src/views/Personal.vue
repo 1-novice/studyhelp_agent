@@ -118,17 +118,12 @@ const isSaving = ref(false)
 const isLoading = ref(false)
 
 const studentProfile = reactive({
-  student_id: 'S001',
-  name: '张三',
-  grade: '初一',
-  learning_style: '视觉型',
-  error_stats: {
-    '粗心': 15,
-    '概念混淆': 8,
-    '方法错误': 5,
-    '理解偏差': 3
-  },
-  weak_knowledge: ['一元二次方程求解', '正比例与反比例函数', '几何证明']
+  student_id: '',
+  name: '',
+  grade: '',
+  learning_style: '',
+  error_stats: {},
+  weak_knowledge: []
 })
 
 const editingProfile = reactive({...studentProfile})

@@ -40,6 +40,14 @@
               <el-icon><User /></el-icon>
               <span>个人中心</span>
             </el-menu-item>
+            <el-menu-item index="/monitor">
+              <span class="icon-emoji">🔧</span>
+              <span>系统监控</span>
+            </el-menu-item>
+            <el-menu-item index="/evaluation">
+              <span class="icon-emoji">📊</span>
+              <span>系统评测</span>
+            </el-menu-item>
           </el-menu>
         </el-aside>
         
@@ -54,6 +62,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { Upload, Lightning, Grid, Document, User } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const systemStatus = ref('healthy')
@@ -110,5 +119,10 @@ const activeMenu = computed(() => route.path)
 .el-main {
   padding: 24px;
   background-color: #f5f7fa;
+}
+
+.icon-emoji {
+  font-size: 18px;
+  margin-right: 8px;
 }
 </style>

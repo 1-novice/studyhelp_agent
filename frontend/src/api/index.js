@@ -3,31 +3,31 @@ import request from '@/utils/request'
 export const pluginApi = {
   getList() {
     return request({
-      url: '/plugins',
+      url: '/v1/plugins',
       method: 'get'
     })
   },
   getPlugin(subject) {
     return request({
-      url: `/plugins/${subject}`,
+      url: `/v1/plugins/${subject}`,
       method: 'get'
     })
   },
   load(subject) {
     return request({
-      url: `/plugins/${subject}/load`,
+      url: `/v1/plugins/${subject}/load`,
       method: 'post'
     })
   },
   unload(subject) {
     return request({
-      url: `/plugins/${subject}/unload`,
+      url: `/v1/plugins/${subject}/unload`,
       method: 'post'
     })
   },
   update(subject) {
     return request({
-      url: `/plugins/${subject}/update`,
+      url: `/v1/plugins/${subject}/update`,
       method: 'post'
     })
   }
@@ -36,13 +36,13 @@ export const pluginApi = {
 export const studentApi = {
   getProfile(studentId) {
     return request({
-      url: `/students/${studentId}/profile`,
+      url: `/v1/students/${studentId}/profile`,
       method: 'get'
     })
   },
   updateProfile(studentId, data) {
     return request({
-      url: `/students/${studentId}/profile`,
+      url: `/v1/students/${studentId}/profile`,
       method: 'put',
       data
     })
@@ -52,26 +52,26 @@ export const studentApi = {
 export const jobApi = {
   getList(params) {
     return request({
-      url: '/jobs',
+      url: '/v1/jobs',
       method: 'get',
       params
     })
   },
   getDetail(jobId) {
     return request({
-      url: `/jobs/${jobId}`,
+      url: `/v1/jobs/${jobId}`,
       method: 'get'
     })
   },
   getResult(jobId) {
     return request({
-      url: `/jobs/${jobId}/result`,
+      url: `/v1/jobs/${jobId}/result`,
       method: 'get'
     })
   },
   submit(formData) {
     return request({
-      url: '/jobs',
+      url: '/v1/jobs',
       method: 'post',
       data: formData,
       headers: { 'Content-Type': 'multipart/form-data' }
@@ -79,14 +79,27 @@ export const jobApi = {
   },
   process(jobId) {
     return request({
-      url: `/jobs/${jobId}/process`,
+      url: `/v1/jobs/${jobId}/process`,
       method: 'post'
     })
   },
   export(jobIds) {
     return request({
-      url: '/jobs/export',
+      url: '/v1/jobs/export',
       method: 'post',
+      data: { job_ids: jobIds }
+    })
+  },
+  delete(jobId) {
+    return request({
+      url: `/v1/jobs/${jobId}`,
+      method: 'delete'
+    })
+  },
+  batchDelete(jobIds) {
+    return request({
+      url: '/v1/jobs/batch',
+      method: 'delete',
       data: { job_ids: jobIds }
     })
   }
@@ -95,7 +108,7 @@ export const jobApi = {
 export const systemApi = {
   getStatus() {
     return request({
-      url: '/system/status',
+      url: '/v1/system/status',
       method: 'get'
     })
   }

@@ -80,14 +80,8 @@ const plugins = ref([])
 const loadingSubject = ref(null)
 const updateProgress = ref(0)
 
-const mockPlugins = ref([
-  { name: '数学学科插件', subject: '数学', version: '1.0', supported_grades: ['7-9年级', '高一-高三'], status: 'loaded' },
-  { name: '语文学科插件', subject: '语文', version: '1.0', supported_grades: ['3-9年级'], status: 'loaded' },
-  { name: '英语学科插件', subject: '英语', version: '1.1', supported_grades: ['3-9年级'], status: 'loaded' }
-])
-
 const displayPlugins = computed(() => {
-  return plugins.value.length > 0 ? plugins.value : mockPlugins.value
+  return plugins.value
 })
 
 function getStatusType(status) {
